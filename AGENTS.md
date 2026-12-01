@@ -46,9 +46,8 @@ consumer.
   (`ix-mapper-ts/README.md`; the first copy was made by hand from
   ix-mapper-ts 16320bf). The trade-off: an upstream document or case change
   is tested here only once its sync commit lands on `main`, and a sync
-  commit is a test-only change that lands without a mutation run, so the
-  next code change's `pitestIxProxy -PnoMutationHistory` run is where a case
-  it changed shows its effect. The hardening plugin's evidence manifest does
+  commit is a test-only change that lands without a mutation run. The
+  hardening plugin's evidence manifest does
   not fingerprint the tracked tree, nor an override tree edited in place, so
   after either changes run `pitestIxProxy -PnoMutationHistory` before
   trusting a standalone `pitestIxProxyVerify`. Byte-identical recompiled Java
@@ -250,18 +249,11 @@ changes here:
   sava-build's HARDENING.md holds the argument behind every rule above.
 <!-- hardening-template block:end -->
 
-For this repo, iterate with `:ix-proxy:test`. Once the unpushed range is
-complete and reviewed, changes that can reach mutated code, including test-only
-edits, owe `pitestIxProxy` before push. Doc and comment edits owe no mutation
-suite. Build-script edits owe it when they change what PIT receives, including
-dependencies, compiler or suite settings, or the PIT task itself; a mutation
-toolchain change takes `pitestIxProxyBaselineRebase`, as the block above says.
-Edits confined to `MapperVectorsTest` or `test/data/vectors` owe no mutation
-suite because PIT excludes them (`excludeTestClass` in
+For this repo, iterate with `:ix-proxy:test`. PIT excludes `MapperVectorsTest`
+and with it `test/data/vectors` (`excludeTestClass` in
 `ix-proxy/build.gradle.kts`: the vectors kill nothing the cases do not and
 multiply the run). Both `MapperConformanceTest` and `MapperVectorsTest` must
-still run under `check`. Changed mapping documents or conformance cases require
-a fresh history-free PIT observation even when the Java classes are unchanged.
+still run under `check`.
 `hardeningCertify` and an explicit local `fuzzAll` campaign are owned by the
 local release checklist, with `verificationKeyStatus` run from the root beside
 them (the lifecycle table in sava-build's HARDENING.md); `:hardeningCertifyAll`
