@@ -29,22 +29,13 @@ consumer.
 ### Layout
 
 - `ix-proxy/` (JPMS module `systems.glam.ix_proxy`, package
-  `systems.glam.ix.proxy`) — the whole library. The document model (sealed
-  `InstructionEntry`, `DestinationAccount`, `Expectation`; records
-  `MappingDocument`, `SourceAccount`, `SuppliedAccount`, `Handler`,
-  `Provenance`, `Derivation` with its sealed `Seed`), the parser
-  (`MappingDocumentParser`, `MappingDocuments` for files), the mapper
-  (`InstructionMapper` over `DocumentMapper`, `MappingContext`,
-  `SuppliedAccountsRequest`, sealed `MapResult`, `UnsupportedReason`,
-  `UnsupportedInstructionException`) and `MappingDocumentException` for a
-  document that does not admit.
+  `systems.glam.ix.proxy`) — the whole library.
 - `ix-mapper-ts/` — the generated documents
   (`src/generated/mapping/{production,staging}`), the conformance cases
   (`test/data/cases`) and the mapping vectors (`test/data/vectors`) of the
   TypeScript package, in its layout, written by
   the GLAM monorepo's public-sync workflow and never by hand
-  (`ix-mapper-ts/README.md`; the first copy was made by hand from
-  ix-mapper-ts 16320bf). The trade-off: an upstream document or case change
+  (`ix-mapper-ts/README.md`). The trade-off: an upstream document or case change
   is tested here only once its sync commit lands on `main`, and a sync
   commit is a test-only change that lands without a mutation run. The
   hardening plugin's evidence manifest does
@@ -52,13 +43,8 @@ consumer.
   after either changes run `pitestIxProxy -PnoMutationHistory` before
   trusting a standalone `pitestIxProxyVerify`. Byte-identical recompiled Java
   classes do not prove that these mapping inputs stayed unchanged.
-  `-PglamMappingsDir=<path>`
-  (resolved against the repository root) points the suite, and PIT's minion,
-  at a local checkout of the package instead, for documents, cases and vectors
-  that are not synced yet; the mapping content is a declared test input either
-  way. A
-  PIT run refuses a path the hardening plugin cannot write into the minion's
-  argument file.
+  `-PglamMappingsDir=<path>` builds against a local checkout of the package
+  instead (`ix-proxy/build.gradle.kts`).
 
 ## Build & test
 
@@ -71,64 +57,14 @@ consumer.
   `~/.gradle/gradle.properties`).
 - `./gradlew check` — full build + tests. CI (reusable workflows from
   sava-build) runs exactly this; keep it green.
-- Every artifact the build resolves, the settings plugins included, is
-  verified against `gradle/verification-metadata.xml`: signatures against the
-  public keys in `gradle/verification-keyring.keys`, the keys listed in
-  `gradle/verification/version-scoped-keys.txt` only at exact versions, and
-  SHA-256 pins for the few unsigned artifacts and for the files signed by keys
-  that must not vouch. `gradle.properties` carries the
-  declaration `org.gradle.dependency.verification=strict`, so sava-build's
-  `verificationPolicy` guard, part of `check`, fails the build when the policy
-  breaks its rules or goes missing; the rules and the update procedure, steps
-  1 to 4, are sava-build's README, "Verifying sava artifacts". Check a
-  dependency, BOM or policy change with
+- Dependency verification is sava-build's README at its `main`, "Verifying
+  sava artifacts". Check a dependency, BOM or policy change with
   `./gradlew --no-daemon --no-configuration-cache check resolveVerificationTools`
-  (a reused configuration-cache entry resolves nothing and so verifies nothing;
-  `resolveVerificationTools` resolves the PIT and Jazzer artifacts that
-  otherwise only the mutation gate or a fuzz run would meet); validate a new
-  BOM or parent POM once more from an empty `GRADLE_USER_HOME` that holds only
-  the `org.gradle.java.*` lines of `~/.gradle/gradle.properties`, with the
-  GitHub Packages credentials passed as `ORG_GRADLE_PROJECT_savaGithubPackages*`
-  environment variables, since a warm cache hides metadata a cold one fetches.
-  The dependency-analysis plugin is declared on demand (`settings.gradle.kts`),
-  so each of those runs, the cold one included, and each write run that
-  regenerates the policy, owes a second one with `-PdependencyAudit` (the
-  cold one in the same Gradle home), over `checkModuleDirectivesScope`: only
-  that run resolves the plugin's chain, and CI's `check` never does (README,
-  step 1).
-  No IDE sync is owed after a policy change, and a session does not ask for
-  one. Only IntelliJ's sync, with download sources on, exercises some rules,
-  among them the `gradle:gradle` rule (the Gradle sources zip) and the
-  sources-jar entries of modules whose signing key must not vouch, so a trim
-  keeps them; a session that removes or narrows one, adds or moves an
-  unsigned module's pins without its sources jar's, or bumps the wrapper says
-  so in its report, and a refusal shows in the sync output (sava-build's
-  README, the end of "Adopting and updating").
-  A command-line refusal names the artifact; the README's step 2 and, for a
-  listed key, its section's heading in the list file say what to do. The
-  files are only ever edited in their own shape and stay Gradle's own output
-  for the graph, so a regeneration with no dependency change drafts nothing
-  but rules and `<pgp>` lines for keys that must not vouch, which are
-  discarded. A key is listed exactly when its rule carries a version, or when
-  it must not vouch and sava-build's own list does not name it (the line then
-  says `must-not-vouch`), so the rule or entries and the line change together.
-  `verificationKeyStatus` asks the key servers whether a trusted key was
-  revoked or has expired; it runs outside `check`, after a policy edit and on
-  the release checklist (README, "Key status").
-- To build against an unpublished sava-build change, publish sava-build's
-  local test repo and run with
-  `-PsavaBuildLocalRepo=../sava-build/build/sava-test-repo --dependency-verification lenient`
-  — the property lives on the CLI or in `~/.gradle/gradle.properties`, never
-  in the file, and a blank `-PsavaBuildLocalRepo=` clears an inherited one.
-  The test repo's artifacts are unsigned, so every run that carries the
-  property passes the flag: read each lenient run's "Dependency verification
-  failed" report and settle anything refused other than `0.0.0-test` before
-  pushing; never trust `0.0.0-test` in the policy, and never relax the mode in
-  a committed `gradle.properties`, which `verificationPolicy` refuses, nor in
-  `~/.gradle/gradle.properties`, which relaxes every build on the machine
-  where no guard sees it (sava-build's README, "Unpublished sava-build"). The
-  plugin announces local-repo resolution at the end of every such build; a
-  build that prints no notice did NOT run `0.0.0-test`.
+  (the configuration cache is on here, and a reused entry verifies nothing),
+  and a new BOM or parent POM also with that README's step 4 cold run. This
+  build declares the dependency-analysis plugin on demand
+  (`settings.gradle.kts`), so each such run owes step 1's `-PdependencyAudit`
+  run too.
 - Commits follow Conventional Commits (`feat: ...`, `fix: ...`);
   release-please cuts releases from them. Don't hand-edit versions or
   `CHANGELOG.md`. Tagged releases publish to GitHub Packages only
@@ -157,30 +93,12 @@ the user's say-so.
   the network; the build's only network use is dependency and JDK
   resolution, and `verificationKeyStatus`, outside `check`, asking the key
   servers and reading gradle/gradle's published verification policy.
-- Randomized tests use fixed seeds; nothing sleeps. Time-dependent code takes
-  a clock seam, never the wall clock — give test clocks a non-zero origin.
 
 ## Hardening: mutation testing (PIT) and fuzzing (Jazzer)
 
-The `ix-proxy` module registers the PIT suite `pitestIxProxy` via the
-`software.sava.build.feature.hardening` plugin, targeting
-`systems.glam.ix.proxy.*` by wildcard with test sources and the test
-helpers excluded, so a new class is mutated by default. The run diffs
-unkilled mutants against the accepted baseline in `ix-proxy/config/pitest/`
-and fails on anything new. The record was re-seeded for the document mapper;
-`config/pitest/README.md` holds the current family arguments and the
-mutator-trial measurements with their provenance; pass reports stay outside it.
-
-Two fuzz targets, with seed corpora under `ix-proxy/src/test/resources/fuzz/`
-replayed inside `check` by generated `*FuzzSeedReplayTest`s:
-`fuzzMappingConfig` (`MappingConfigFuzz`) drives the full startup path for
-external document JSON — `MappingDocumentParser.parse` through
-`InstructionMapper.createMapper`; `fuzzIxMapper` (`IxMapperFuzz`) carves
-arbitrary bytes into instructions and drives `InstructionMapper.map` — the
-path that faces user-submitted transactions — asserting the program, the
-data and every seat on every mapped result. Register new harnesses
-in the `hardening` block with `targetClass` AND `seedCorpus` (both required —
-a missing `seedCorpus` silently skips the replay test).
+Suites and fuzz targets are declared in the `hardening {}` block of
+`ix-proxy/build.gradle.kts`; `fuzzIxMapper` drives `InstructionMapper.map`,
+the path that faces user-submitted transactions.
 
 Full fuzz campaigns are deliberately local-only. There is no GitHub Actions
 fuzz workflow because its CI runner cost is not justified for this library;
@@ -261,10 +179,8 @@ changes here:
 <!-- hardening-template block:end -->
 
 For this repo, iterate with `:ix-proxy:test`. PIT excludes `MapperVectorsTest`
-and with it `test/data/vectors` (`excludeTestClass` in
-`ix-proxy/build.gradle.kts`: the vectors kill nothing the cases do not and
-multiply the run). Both `MapperConformanceTest` and `MapperVectorsTest` must
-still run under `check`.
+(`ix-proxy/build.gradle.kts` says why); both it and `MapperConformanceTest`
+must still run under `check`.
 `hardeningCertify` and an explicit local `fuzzAll` campaign are owned by the
 local release checklist, with `verificationKeyStatus` run from the root beside
 them (the lifecycle table in sava-build's HARDENING.md); `:hardeningCertifyAll`
