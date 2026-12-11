@@ -3,11 +3,10 @@
 # "The guard". One key per line:
 # <fingerprint> <why it stays version-scoped>
 #
-# Not listed, by decision: three keys are trusted for their groups or modules with no version
+# Not listed, by decision: two keys are trusted for their groups or modules with no version
 # on the corroboration of gradle/gradle's own policy alone, no publisher source having been
-# found for them (the fleet's audit of 2026-10-31, inherited with the rules): Aleksey
-# Shipilev's 019082BC00E0324E2AEF4CF00D3B328562A119A7 (jmh), the javaparser key
-# 6DE9B8077FBB2F8A019F4904BD17A565509DEE20 and the Spock robot's
+# found for them (the fleet's audit of 2026-10-31, inherited with the rules): the javaparser
+# key 6DE9B8077FBB2F8A019F4904BD17A565509DEE20 and the Spock robot's
 # 76E94E8FF0AB5AF3B6F8366972FEFD1572EB75E1.
 
 # Signers listed as unauthenticated: no publisher source was found for them (what counts as
