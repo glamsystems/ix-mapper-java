@@ -23,15 +23,20 @@ previews, and `pitestIxProxyBaselineRetag`, respectively.
 The PIT 1.25.9 to 1.30.0 transition on 2026-09-24 (sava-build 21.6.1) used
 `pitestIxProxyBaselineRebase` after a fresh full history-free observation reproduced
 the accepted population; it changed the version and toolchain stamps, not the rows.
+The PIT 1.30.0 to 1.30.2 transition on 2026-12-11 (sava-build 21.8.12) did the same:
+history-free observations of the same code under each version, the 1.30.0 one a
+control run before the pin moved, matched row for row on class, method, mutator, line
+and status.
 The supplied-account work on 2026-09-25 changed line metadata through
 `pitestIxProxyBaselineRetag`, without changing accepted members.
 
-The existing record's observation provenance is 2026-09-26, PIT 1.30.0, full scope,
+The accepted members were observed on 2026-09-26, PIT 1.30.0, full scope,
 `-PnoMutationHistory`, with `-PglamMappingsDir` pointing at the GLAM monorepo's
 `packages/glam/ix-mapper-ts` at a9b9ee9fd. The synced `ix-mapper-ts/` tree also
 produced the same mutant statuses, so the acceptance does not depend on unsynced
 supplied-account cases. The earlier rewrite observation used the tracked tree copied
-from ix-mapper-ts 16320bf. These identify the evidence behind the record; the
+from ix-mapper-ts 16320bf. The record's current provenance is the 2026-12-11 Rebase's
+own observation: PIT 1.30.2, full scope, history-free, on the synced tree. The
 committed version and toolchain sidecars remain the provenance authority.
 
 ## Timed-out mutants (audited set)
