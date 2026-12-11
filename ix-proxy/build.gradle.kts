@@ -63,9 +63,11 @@ javaModuleTesting {
 
 // The suite declares its JUnit dependency itself and has no module-info for the scope check to
 // read; the dependency analysis would otherwise report it.
-dependencyAnalysis {
-  issues {
-    ignoreSourceSet("scratch")
+pluginManager.withPlugin("com.autonomousapps.dependency-analysis") {
+  extensions.getByName("dependencyAnalysis").withGroovyBuilder {
+    "issues" {
+      "ignoreSourceSet"("scratch")
+    }
   }
 }
 
