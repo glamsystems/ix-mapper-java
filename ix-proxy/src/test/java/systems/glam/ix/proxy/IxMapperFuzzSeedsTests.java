@@ -9,9 +9,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -200,6 +202,32 @@ final class IxMapperFuzzSeedsTests {
       ))
   );
 
+  /// What a seed is named for where another input reaches the same outcome: a property of the
+  /// context or the instruction its bytes select.
+  private static final Map<String, Consumer<byte[]>> INPUT = Map.of(
+      "a-full-no-supplier", bytes -> assertEquals(Supply.NO_SUPPLIER, supply(bytes)),
+      "a-empty-data", bytes -> assertEquals(0, data(bytes).length),
+      "a-unknown-discriminator", bytes -> {
+        final byte[] data = data(bytes);
+        assertNotEquals(0, data.length);
+        assertTrue(MAPPER.documentOf(PROGRAM_A).instructions().stream().noneMatch(entry -> entry.discriminator().data()[0] == data[0]),
+            "no entry's discriminator opens with the data's first byte");
+      },
+      "b-strict-short-discriminator", bytes -> {
+        final byte[] data = data(bytes);
+        assertTrue(data.length > 0 && data.length < STRICT_DISCRIMINATOR.length, "the data is shorter than the discriminator, and not empty");
+        assertArrayEquals(Arrays.copyOf(STRICT_DISCRIMINATOR, data.length), data, "the data is the discriminator as far as it goes");
+      },
+      // the span is refused before the program is looked up
+      "a-span-past-the-buffer", bytes -> assertEquals(PROGRAM_A, carve(bytes).programId().publicKey())
+  );
+
+  /// The data of the instruction a seed carves.
+  private static byte[] data(final byte[] bytes) {
+    final var instruction = carve(bytes);
+    return Arrays.copyOfRange(instruction.data(), instruction.offset(), instruction.offset() + instruction.len());
+  }
+
   @TestFactory
   Stream<DynamicTest> everySeedReachesItsOutcome() throws IOException {
     final var files = Files.list(SEEDS).sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();
@@ -208,6 +236,7 @@ final class IxMapperFuzzSeedsTests {
     assertEquals(EXPECTED.entrySet().stream().filter(entry -> entry.getValue().kind() == MapResult.Mapped.class)
             .map(Map.Entry::getKey).collect(Collectors.toSet()), ACCOUNTS.keySet(),
         "every seed that maps pins its accounts, and only those");
+    assertTrue(EXPECTED.keySet().containsAll(INPUT.keySet()), "every seed whose input is pinned is a seed");
     return files.stream().map(file -> DynamicTest.dynamicTest(file.getFileName().toString(), () -> {
       final byte[] bytes;
       try {
@@ -218,6 +247,10 @@ final class IxMapperFuzzSeedsTests {
       final var name = file.getFileName().toString();
       final var checked = mapChecked(bytes);
       assertNotNull(checked, "the seed carves an instruction");
+      final var input = INPUT.get(name);
+      if (input != null) {
+        input.accept(bytes);
+      }
       final var result = checked.result();
       final var expected = EXPECTED.get(name);
       assertInstanceOf(expected.kind(), result);
